@@ -26,7 +26,7 @@ import com.example.bulchat.locConnection.NearbyUser
 
 
 @Composable
-fun chat(
+fun NearbyUsersScreen(
     navController: NavController,
     users: List<NearbyUser>
 ){
@@ -113,7 +113,9 @@ fun NearbyUsersList(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            navController.navigate("chat_screen/${user.name}")
+                            navController.navigate(
+                                "chat_screen/${android.net.Uri.encode(user.name)}/${android.net.Uri.encode(user.ipAddress)}"
+                            )
                         },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(

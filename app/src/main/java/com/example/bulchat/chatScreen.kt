@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.bulchat.locConnection.ChatManager
 import kotlinx.coroutines.launch
 
 data class MessageData(
@@ -31,29 +32,62 @@ data class MessageData(
     val time: String
 )
 
+
 @Composable
 fun chatScreen(
     name: String?,
-    navController: NavController
+    navController: NavController,
+    chatManager: ChatManager,
+    peerIp: String? = null
 ) {
-    val messages = remember {
-        mutableStateListOf<MessageData>()
-    }
-
-    var message by remember {
-        mutableStateOf("")
-    }
-
+    val messages = remember { mutableStateListOf<MessageData>() }
+    var message by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
-    fun sendMessage() {
-        if (message.isNotBlank()) {
+    // Connect once to the selected peer
+    LaunchedEffect(peerIp) {
+        if (!peerIp.isNullOrBlank()) {
+            chatManager.connectToDevice(peerIp, 8888)
+        }
+    }
 
+    // RECEIVE messages -> show in UI
+    LaunchedEffect(chatManager) {
+        chatManager.messages.collect { text ->
             messages.add(
                 MessageData(
                     id = (messages.maxOfOrNull { it.id } ?: 0) + 1,
-                    message = message.trim(),
+                    message = text,
+                    isSender = false,
+                    time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                        .format(java.util.Date())
+                )
+            )
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
+
+    // Only drop the client connection, NOT the server
+    DisposableEffect(Unit) {
+        onDispose { chatManager.disconnectClient() }
+    }
+
+    // ... sendMessage() and the UI stay the same
+
+
+    // SEND MESSAGE
+    fun sendMessage() {
+
+        val text = message.trim()
+
+        if (text.isNotEmpty()) {
+
+            // Add message to local UI
+            messages.add(
+                MessageData(
+                    id = (messages.maxOfOrNull { it.id } ?: 0) + 1,
+                    message = text,
                     isSender = true,
                     time = java.text.SimpleDateFormat(
                         "HH:mm",
@@ -62,14 +96,22 @@ fun chatScreen(
                 )
             )
 
+            // Send through TCP socket
+            chatManager.sendMessage(text)
+
+            // Clear input
             message = ""
 
+            // Scroll to latest message
             scope.launch {
-                listState.animateScrollToItem(messages.lastIndex)
+                listState.animateScrollToItem(
+                    messages.lastIndex
+                )
             }
         }
     }
 
+    // MAIN UI
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -99,6 +141,7 @@ fun chatScreen(
         )
     }
 }
+
 
 
 // TOP SECTION
