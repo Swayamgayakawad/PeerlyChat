@@ -69,7 +69,7 @@ fun ChatTopBar() {
                 .padding(horizontal = 18.dp, vertical = 12.dp)
         ) {
             Text(
-                text = "BulChat",
+                text = "Peerly",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
